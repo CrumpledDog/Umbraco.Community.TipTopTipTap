@@ -280,6 +280,96 @@ jobs:
           ${{ env.PATH_TO_TESTSITE }}/umbraco/Logs/
         retention-days: 3
 
+  # The package ships zero backend C# logic, so this doesn't need its own branch line or a multi-targeted
+  # build: it just proves the same Client bundle and net10.0 package still build and boot on Umbraco 19
+  # (.NET 11). The Client is rebuilt against @umbraco-cms/backoffice 19 (--no-save, so the committed
+  # Umbraco 17 lockfile is untouched) and the DemoSite runs on net11.0 with Umbraco.Cms 19.
+  build-umbraco19:
+    name: Build and Run on Umbraco 19 (.NET 11)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      UMBRACO_19_VERSION: '19.0.0'
+    permissions:
+      contents: read
+    steps:
+    - uses: actions/checkout@v5
+
+    - uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: |
+          10
+          11
+
+    - name: Setup Node.js environment
+      uses: actions/setup-node@v6
+      with:
+        node-version: 'lts/*'
+        cache: 'npm'
+        cache-dependency-path: '${{ env.PATH_TO_CLIENT }}/package-lock.json'
+
+    - name: Install Client dependencies against Umbraco 19 backoffice
+      working-directory: ${{ env.PATH_TO_CLIENT }}
+      run: |
+        npm ci
+        npm install --no-save @umbraco-cms/backoffice@${{ env.UMBRACO_19_VERSION }}
+
+    - name: Build Client
+      working-directory: ${{ env.PATH_TO_CLIENT }}
+      run: npm run build
+
+    # global.json pins the .NET 10 SDK, which cannot target net11.0.
+    - name: Use the .NET 11 SDK
+      run: rm global.json
+
+    - name: Build DemoSite on Umbraco 19
+      run: dotnet build ${{ env.PATH_TO_TESTSITE }} -c Release -p:UmbracoCmsVersion=${{ env.UMBRACO_19_VERSION }} -p:DemoSiteTargetFramework=net11.0
+
+    - name: Start Project
+      working-directory: ${{ github.workspace }}/${{ env.PATH_TO_TESTSITE }}
+      shell: bash
+      run: |
+        nohup dotnet run --no-build --no-restore -c Release > ../../app.log 2> ../../app-errors.log &
+        echo "DOTNET_PID=$!" >> $GITHUB_ENV
+        sleep 5
+
+    - name: Health Check
+      shell: bash
+      run: |
+        for i in {1..30}; do
+          if curl -k -s -o /dev/null -w "%{http_code}" https://localhost:44399/App_Plugins/UmbracoCommunityTipTopTipTap/umbraco-community-tip-top-tip-tap.js | grep -q "200"; then
+            echo "Umbraco 19 is responding!"
+            exit 0
+          fi
+          sleep 2
+        done
+        echo "Umbraco 19 failed to respond after 30 attempts"
+        exit 1
+
+    - name: Stop Project
+      if: always()
+      shell: bash
+      run: |
+        if [ -n "$DOTNET_PID" ] && ps -p $DOTNET_PID > /dev/null 2>&1; then
+          kill $DOTNET_PID 2>/dev/null || true
+          sleep 2
+        fi
+
+    - name: Check for Startup Errors
+      shell: pwsh
+      run: '.github/scripts/Check-StartupErrors.ps1 -LogPath "${{ env.PATH_TO_TESTSITE }}/umbraco/Logs"'
+
+    - name: Upload Logs on Failure
+      if: failure()
+      uses: actions/upload-artifact@v7
+      with:
+        name: umbraco19-logs
+        path: |
+          app.log
+          app-errors.log
+          ${{ env.PATH_TO_TESTSITE }}/umbraco/Logs/
+        retention-days: 3
+
   test-packages:
     name: Test Packed NuGet Packages Standalone
     runs-on: ubuntu-latest

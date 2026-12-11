@@ -50,7 +50,7 @@ needed:
 
 ## Requirements
 
-- Umbraco CMS 17 or 18
+- Umbraco CMS 17, 18 or 19
 
 ## Testing
 

@@ -26,7 +26,7 @@ This project uses Git Flow with version-specific branches, one pair per supporte
 
 ### Main Branches
 
-- **`develop/v1`** - Main development branch for Umbraco 17 (protected, default branch)
+- **`develop/v1`** - Main development branch for Umbraco 17 to 19 (protected, default branch)
 - **`release/v1`** - Stable release branch for production releases (protected)
 - **`beta/v1`** - Beta releases (protected, created only once actually needed)
 
@@ -60,20 +60,33 @@ git push -u origin feature/v1/my-new-feature
 # Create a pull request to develop/v1
 ```
 
-### Umbraco 17/18 branch lines (v1/v2) and git worktrees
+### Umbraco branch lines (v1/v2) and git worktrees
 
-This repo is designed to eventually support two Umbraco CMS majors from parallel branch lines, once Umbraco
-18 support is needed:
+`develop/v1` / `release/v1` supports Umbraco CMS 17, 18 and 19 from a single line - the package is a pure
+`Client/` extension with no C# logic, and has been verified against Umbraco 19 (`net11.0`) with no changes.
+**All feature and bugfix development happens on v1.**
 
-- `develop/v1` / `release/v1` — targets Umbraco CMS 17. **All feature and bugfix development happens here.**
-- `develop/v2` / `release/v2` — targets Umbraco CMS 18, added later. This line is merge-only — never branch
-  a feature or hotfix directly off it; changes only arrive there via `git merge develop/v1` (never
-  `git cherry-pick`, so the same change doesn't get re-flagged as a conflict on every later merge).
+A second line only becomes necessary if a future Umbraco major breaks the Client code:
 
-Switching between `develop/v1` and `develop/v2` with a plain `git checkout` in one working copy leaves stale
+- `develop/v2` / `release/v2` — would target that major, created only when needed. This line is merge-only —
+  never branch a feature or hotfix directly off it; changes only arrive there via `git merge develop/v1`
+  (never `git cherry-pick`, so the same change doesn't get re-flagged as a conflict on every later merge).
+
+CI's `build-umbraco19` job builds the Client against `@umbraco-cms/backoffice` 19 and runs the DemoSite on
+.NET 11 with Umbraco 19. To reproduce it locally, install the .NET 11 SDK, then:
+
+```bash
+cd src/Umbraco.Community.TipTopTipTap/Client
+npm install --no-save @umbraco-cms/backoffice@19.0.0 && npm run build
+cd ../../..
+# global.json pins the .NET 10 SDK; move it aside (or edit it) so the .NET 11 SDK is used
+dotnet build src/Umbraco.Community.TipTopTipTap.DemoSite -c Release -p:UmbracoCmsVersion=19.0.0 -p:DemoSiteTargetFramework=net11.0
+```
+
+If a v2 line exists, switching between `develop/v1` and `develop/v2` with a plain `git checkout` in one working copy leaves stale
 artifacts behind: `node_modules` installed against the wrong `@umbraco-cms/backoffice` version, `bin`/`obj`
 build output from the other major, and a local runtime database migrated by the wrong Umbraco major. A
-[git worktree](https://git-scm.com/docs/git-worktree) avoids this entirely. Once `develop/v2` exists, run
+[git worktree](https://git-scm.com/docs/git-worktree) avoids this entirely. Run
 this from inside the `develop/v1` clone:
 
 ```bash
@@ -100,7 +113,7 @@ config), and `Client/package.json`/`package-lock.json` (the `@umbraco-cms/backof
 **Note**: this package ships zero backend C# logic - it's a pure `Client/` backoffice UI extension (a
 TipTap Rich Text Editor extension, see "Repo shape" in `.github/copilot-instructions.md`), so unlike most
 Crumpled packages there is no Management API and no OpenAPI/Swashbuckle-vs-native-OpenAPI divergence to
-isolate between the two Umbraco majors. If a merge from `develop/v1` into `develop/v2` hits a genuine
+isolate between Umbraco majors. If a merge from `develop/v1` into `develop/v2` hits a genuine
 breaking-API conflict in the `@umbraco-cms/backoffice` types the Client code uses, resolve it file-by-file
 rather than introducing conditional compilation.
 
