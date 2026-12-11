@@ -325,11 +325,13 @@ jobs:
     - name: Build DemoSite on Umbraco 19
       run: dotnet build ${{ env.PATH_TO_TESTSITE }} -c Release -p:UmbracoCmsVersion=${{ env.UMBRACO_19_VERSION }} -p:DemoSiteTargetFramework=net11.0
 
+    # dotnet run re-evaluates the project, so it needs the same overrides as the build above - without
+    # them it looks for the default net10.0 output, which this job never built.
     - name: Start Project
       working-directory: ${{ github.workspace }}/${{ env.PATH_TO_TESTSITE }}
       shell: bash
       run: |
-        nohup dotnet run --no-build --no-restore -c Release > ../../app.log 2> ../../app-errors.log &
+        nohup dotnet run --no-build --no-restore -c Release -p:UmbracoCmsVersion=${{ env.UMBRACO_19_VERSION }} -p:DemoSiteTargetFramework=net11.0 > ../../app.log 2> ../../app-errors.log &
         echo "DOTNET_PID=$!" >> $GITHUB_ENV
         sleep 5
 
