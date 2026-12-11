@@ -14,11 +14,5 @@
   },
   "dependencies": {
     "@intevation/tiptap-extension-office-paste": "^0.1.2"
-  },
-  "overrides": {
-    "@tiptap/core": "$@tiptap/core",
-    "@tiptap/pm": "$@tiptap/pm",
-    "@tiptap/starter-kit": "$@tiptap/starter-kit",
-    "@tiptap/extensions": "$@tiptap/extensions"
   }
 }
