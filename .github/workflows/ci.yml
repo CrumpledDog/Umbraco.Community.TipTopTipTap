@@ -173,6 +173,10 @@ jobs:
       working-directory: ${{ env.PATH_TO_CLIENT }}
       run: npm run build
 
+    - name: Test Client
+      working-directory: ${{ env.PATH_TO_CLIENT }}
+      run: npm test
+
     - name: Dotnet Format check
       run: dotnet format --verify-no-changes --verbosity diagnostic
 

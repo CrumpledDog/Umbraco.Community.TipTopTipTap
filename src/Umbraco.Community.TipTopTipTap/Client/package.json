@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "watch": "tsc && vite build --watch",
-    "build": "tsc && vite build"
+    "build": "tsc && vite build",
+    "test": "vitest run"
   },
   "devDependencies": {
     "@umbraco-cms/backoffice": "17.5.3",
+    "jsdom": "^29.1.1",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@intevation/tiptap-extension-office-paste": "^0.1.2"
