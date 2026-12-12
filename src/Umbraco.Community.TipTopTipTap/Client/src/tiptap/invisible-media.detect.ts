@@ -54,7 +54,7 @@ function hasZeroSize(img: Element): boolean {
     return isZero(style?.width) || isZero(style?.height);
 }
 
-function classify(img: Element): InvisibleMediaKind | null {
+export function classifyImage(img: Element): InvisibleMediaKind | null {
     const src = img.getAttribute('src');
 
     // Anything without a src (or with an inline data: image) is thrown away by the editor.
@@ -88,7 +88,7 @@ export function detectInvisibleMedia(markup: string | null | undefined): Invisib
     if (markup && /<img/i.test(markup)) {
         const doc = new DOMParser().parseFromString(markup, 'text/html');
         for (const img of Array.from(doc.querySelectorAll('img'))) {
-            const kind = classify(img);
+            const kind = classifyImage(img);
             if (!kind) continue;
             counts[kind]++;
             issues.push({ kind, snippet: img.outerHTML });
