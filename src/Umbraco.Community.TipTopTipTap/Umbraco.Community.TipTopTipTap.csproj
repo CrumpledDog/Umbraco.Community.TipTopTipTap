@@ -21,8 +21,8 @@
     <PackageId>Umbraco.Community.TipTopTipTap</PackageId>
     <Product>Umbraco.Community.TipTopTipTap</Product>
     <Title>TipTopTipTap</Title>
-    <Description>A Rich Text Editor (TipTap) extension for Umbraco that cleans up the debris Word/Office paste leaves behind - empty class="" and style="" attributes, and meaningless empty span marks - layered on top of @intevation/tiptap-extension-office-paste's own mso-style and list cleanup.</Description>
-    <PackageTags>umbraco plugin package umbraco-marketplace tiptap rte richtext office-paste word-paste</PackageTags>
+    <Description>Improvements to Umbraco's TipTap Rich Text Editor. Office Paste Cleanup removes the debris Word/Office paste leaves behind (style and class attributes, empty span marks), and Invisible Media Notice warns editors about images the editor silently hid or cannot show, with a one-click clean up.</Description>
+    <PackageTags>umbraco plugin package umbraco-marketplace tiptap rte richtext office-paste word-paste media images broken-links</PackageTags>
     <RootNamespace>Umbraco.Community.TipTopTipTap</RootNamespace>
     <Authors>Crumpled Dog</Authors>
     <PackageProjectUrl>https://github.com/CrumpledDog/Umbraco.Community.TipTopTipTap</PackageProjectUrl>

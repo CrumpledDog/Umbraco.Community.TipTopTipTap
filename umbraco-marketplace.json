@@ -33,6 +33,6 @@
   "IssueTrackerUrl": "https://github.com/CrumpledDog/Umbraco.Community.TipTopTipTap/issues",
   "LicenseTypes": [ "Free" ],
   "PackageType": "Package",
-  "Tags": [ "TipTap", "Rich Text Editor", "RTE", "Paste Cleanup", "Word", "Office" ],
+  "Tags": [ "TipTap", "Rich Text Editor", "RTE", "Paste Cleanup", "Word", "Office", "Images", "Media" ],
   "VersionDependencyMode": "SemVer"
 }

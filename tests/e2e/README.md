@@ -1,9 +1,14 @@
 # E2E tests
 
-A Playwright suite that exercises the package's one real behaviour end to end: pasting Word/Office-style
-HTML into a Rich Text Editor with the **Office Paste Cleanup** extension enabled, and asserting (via a real
-DOM parse, not substring matching) that the pasted debris is gone while genuinely meaningful markup
-survives.
+A Playwright suite that exercises both extensions end to end:
+
+- **Office Paste Cleanup** (`tests/paste-cleanup.spec.ts`): pastes Word/Office-style HTML into a Rich Text
+  Editor with the extension enabled, and asserts (via a real DOM parse, not substring matching) that the
+  pasted debris is gone while genuinely meaningful markup survives.
+- **Invisible Media Notice** (`tests/invisible-media-notice.spec.ts`): opens a page whose stored markup
+  contains images the editor discards or cannot show, and checks the status bar notice, its details, and
+  the markup that Clean up then Save would store. It reads the save request and aborts it, so the seeded
+  page is never changed and the suite can be re-run without restoring the database.
 
 This is its own npm project (own `package.json`/`tsconfig.json`/`playwright.config.ts`), not part of
 `src/Umbraco.Community.TipTopTipTap/Client` - it never ships in the package, it just drives a running
@@ -83,6 +88,11 @@ check's retry budget.
 | Document Type | **Paste Test Page** (alias `pasteTestPage`) | One property, **Body Text** (alias `bodyText`), using the "Paste Test RTE" data type. Allowed at the content root. No template (not needed - the tests never render the front end). |
 | Content node | **Paste Test** | Published, of type "Paste Test Page". Body Text starts empty; the test pastes into it. |
 
+| Data Type | **Media Notice RTE** | Rich Text Editor (Tiptap) with the **Invisible Media Notice** extension enabled and its status bar item placed in the status bar layout. Both are written by `scripts/inject-media-notice-seed.mjs`. |
+| Document Type | **Media Notice Page** | One property, **Body Text**, using "Media Notice RTE". Allowed at the content root. |
+| Content node | **Media Notice Test** | Published. Its stored Body Text holds one paragraph per kind of problem image (`CASE1` to `CASE8`, described in the spec and in the inject script). It is written straight into the database: the editor would discard these images if they were typed in, which is exactly the problem the extension reports. |
+| Content node | **Media Notice Clean** | Published. Ordinary text only, to prove the notice stays hidden when there is nothing to report. |
+
 The built-in "Richtext editor" data type is untouched by this fixture.
 
 ## Regenerating the seed database
@@ -118,14 +128,22 @@ DemoSite's `Unattended` credentials (`appsettings.json`) must stay `dev@crumpled
    DemoSite only - running it twice against the same database creates a second, oddly-suffixed
    "Paste Test RTE (1)" data type instead of reusing the first.
 
-4. Stop the DemoSite, then copy the resulting database over the committed fixture:
+4. Stop the DemoSite, then add what the UI cannot create. This writes the Invisible Media Notice
+   settings and the legacy markup straight into the database (it needs Node 22.5 or newer, for
+   `node:sqlite`), and then flushes the `-wal` file into the main database file:
    ```bash
-   sqlite3 src/Umbraco.Community.TipTopTipTap.DemoSite/umbraco/Data/Umbraco.sqlite.db "PRAGMA wal_checkpoint(FULL);"
+   cd tests/e2e
+   node scripts/inject-media-notice-seed.mjs
+   ```
+   Then copy the resulting database over the committed fixture (the fixture is a single `.db` file - no
+   `-wal`/`-shm` sidecars are committed):
+   ```bash
    cp src/Umbraco.Community.TipTopTipTap.DemoSite/umbraco/Data/Umbraco.sqlite.db tests/e2e/fixtures/seed.Umbraco.sqlite.db
    ```
-   The `wal_checkpoint` first ensures any pending writes in the `-wal` file are flushed into the main
-   database file before it's copied (the fixture is a single `.db` file - no `-wal`/`-shm` sidecars are
-   committed).
+
+   Start the DemoSite with `ASPNETCORE_ENVIRONMENT=Development`: the SQLite connection string lives in
+   `appsettings.Development.json`, so without it Umbraco ignores the restored database and goes to the
+   installer.
 
 5. Verify: wipe `umbraco/Data` again, run `npm run restore-seed-db` (from `tests/e2e`), start the DemoSite,
    and confirm it boots straight to a working backoffice with the "Paste Test" content node visible and

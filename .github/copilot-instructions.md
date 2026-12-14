@@ -1,8 +1,14 @@
 # Copilot / Agent Instructions — Umbraco.Community.TipTopTipTap
 
-A Rich Text Editor (TipTap) extension for Umbraco that cleans up the debris Word/Office paste leaves
-behind - empty `class=""`/`style=""` attributes and meaningless empty `span` marks - layered on top of the
-`@intevation/tiptap-extension-office-paste` npm package's own mso-style/list cleanup. See
+Rich Text Editor (TipTap) extensions for Umbraco, each enabled per data type:
+
+- **Office Paste Cleanup** cleans up the debris Word/Office paste leaves behind - empty
+  `class=""`/`style=""` attributes and meaningless empty `span` marks - layered on top of the
+  `@intevation/tiptap-extension-office-paste` npm package's own mso-style/list cleanup.
+- **Invisible Media Notice** warns the editor about images the editor silently discarded or cannot show,
+  and offers a Clean up. See "Invisible Media Notice" below.
+
+See
 [README.md](../README.md) for the feature overview and [CONTRIBUTING.md](../CONTRIBUTING.md) for the full
 branching strategy.
 
@@ -32,6 +38,34 @@ every `style` attribute, not just empty ones, plus empty `class=""` attrs, from 
 `UmbTiptapExtensionApiBase` entry point combining it with the npm `@intevation/tiptap-extension-office-paste`
 package; `manifest.ts` registers it as a `tiptapExtension` (alias
 `Umbraco.Community.TipTopTipTap.OfficePaste`).
+
+## Invisible Media Notice
+
+Files, all under `Client/src/tiptap/`:
+
+- `invisible-media.detect.ts` - pure markup analysis. `detectInvisibleMedia(markup)` classifies each `<img>`
+  once, in order: `dropped` (no usable `src`, or a `data:` image - the editor discards these on load, and
+  they are no longer in the document), `noPicture` (empty or query-only `src`), `zeroSize`, `noUdi` (a
+  `src` under `MEDIA_PATH_PREFIX`, `/media/`, with no `data-udi`). It must read the markup the editor was
+  *created from* (`editor.options.content`), never the loaded document, because the discarded images only
+  exist there.
+- `invisible-media-notice.extension.ts` - the TipTap `Extension`. Scans in `onCreate`, keeps the result in
+  extension storage, and `cleanUp()` removes `dropped`/`noPicture`/`zeroSize` images (never `noUdi`: those
+  are visible and working). **TipTap copies the object returned by `addStorage`**, so storage state is
+  read and written through `this`, never through a closure over the original.
+- `invisible-media-notice.statusbar.ts` - the status bar element. Umbraco only renders a status bar item
+  that is listed in the data type's status bar layout, so enabling the extension is not enough on its own.
+- `invisible-media-notice.localization.ts` - English text as a `localization` manifest (one `en` set).
+  Counts are functions so plurals stay per language.
+
+Making the property save the clean markup when nothing in the document changed (the usual case) needs
+**two separate dispatches**: TipTap does not emit `update` when a transaction leaves the document equal to
+what it was, so a single "change and change back" transaction is ignored. See `forceSave`.
+
+Unit tests are Vitest + jsdom (`npm test` in `Client/`; run from a `C:\` path on Windows). The e2e fixture
+holds a `Media Notice Test` page whose stored markup contains the problem images; it is written straight
+into the database by `tests/e2e/scripts/inject-media-notice-seed.mjs`, because the editor would discard
+them if they were typed in.
 
 ## Two Umbraco majors, one repo
 
