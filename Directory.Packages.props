@@ -4,12 +4,20 @@
   </PropertyGroup>
 
   <!--
-    These files are intended to always diverge between the develop/v1 (Umbraco 17) and develop/v2
-    (Umbraco 18) branch lines once v2 exists - see /.gitattributes and CONTRIBUTING.md.
+    These files are intended to always diverge between the develop/v1 (Umbraco 17 to 19) and a future
+    develop/v2 branch line once v2 exists - see /.gitattributes and CONTRIBUTING.md.
+
+    UmbracoCmsVersion only affects the DemoSite (the shipped package itself only references
+    Umbraco.Cms.Web.Common, kept at its 17.5.3 minimum so the package stays installable on 17+). CI
+    overrides it with -p:UmbracoCmsVersion=19.0.0 to verify the package against Umbraco 19.
   -->
+  <PropertyGroup>
+    <UmbracoCmsVersion Condition="'$(UmbracoCmsVersion)' == ''">17.5.3</UmbracoCmsVersion>
+  </PropertyGroup>
+
   <ItemGroup>
-    <PackageVersion Include="Umbraco.Cms" Version="17.5.3" />
-    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="17.5.3" />
+    <PackageVersion Include="Umbraco.Cms" Version="$(UmbracoCmsVersion)" />
+    <PackageVersion Include="Umbraco.Cms.DevelopmentMode.Backoffice" Version="$(UmbracoCmsVersion)" />
     <PackageVersion Include="Umbraco.Cms.Web.Common" Version="17.5.3" />
     <PackageVersion Include="Microsoft.ICU.ICU4C.Runtime" Version="72.1.0.3" />
   </ItemGroup>

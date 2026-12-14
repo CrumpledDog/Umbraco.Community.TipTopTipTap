@@ -1,8 +1,7 @@
 <Project>
   <PropertyGroup>
-    <!-- Set to 18 on the develop/v2 branch line to build against Umbraco CMS 18 instead. See
-         src/Umbraco.Community.TipTopTipTap/Composers/OpenApiRegistration.Umbraco{17,18}.cs and
-         Directory.Packages.props for what this toggles. -->
+    <!-- Informational only: this package has no C# logic, so nothing is conditional on it. develop/v1
+         builds against Umbraco CMS 17 and is verified on 18 and 19 too (see the CI build-umbraco19 job). -->
     <UmbracoTargetMajor>17</UmbracoTargetMajor>
   </PropertyGroup>
 </Project>

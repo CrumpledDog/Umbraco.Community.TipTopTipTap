@@ -110,7 +110,7 @@ If the extension is ticked but the status bar item is not placed, nothing is sho
 
 ## Requirements
 
-- Umbraco CMS 17 or 18
+- Umbraco CMS 17, 18 or 19
 
 ## Testing
 
